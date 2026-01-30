@@ -1,0 +1,6 @@
+flask>=2.2
+networkx>=3.0
+pyvis>=0.3.2
+Pillow>=9.0.0
+# Optional (for server-side PNG rendering)
+pyppeteer>=2.0.0

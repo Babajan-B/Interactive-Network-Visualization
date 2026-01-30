@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Network Visualization Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            margin: 2rem 0;
+            padding: 2rem;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: rgba(102, 126, 234, 0.05);
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: rgba(118, 75, 162, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .upload-area.dragover {
+            border-color: #28a745;
+            background: rgba(40, 167, 69, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .template-card {
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.7);
+            position: relative;
+        }
+        
+        .template-card:hover {
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .template-card.selected {
+            border-color: #764ba2;
+            background: rgba(118, 75, 162, 0.1);
+        }
+        
+        .template-preview {
+            width: 100%;
+            height: 40px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .config-section {
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .advanced-section {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-left: 4px solid #667eea;
+        }
+        
+        .form-control, .form-select, .form-range {
+            border-radius: 10px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .progress-container {
+            display: none;
+            margin-top: 2rem;
+        }
+        
+        .results-container {
+            display: none;
+            margin-top: 2rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        
+        .toggle-section {
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .toggle-section:hover {
+            color: #667eea;
+        }
+        
+        .shape-preview {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        .collapsible-content {
+            display: none;
+        }
+        
+        .collapsible-content.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .range-value {
+            font-weight: bold;
+            color: #667eea;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold text-primary mb-3">
+                    <i class="fas fa-project-diagram me-3"></i>
+                    Advanced Network Visualization Tool
+                </h1>
+                <p class="lead text-muted">Upload your SIF files and create beautiful interactive network visualizations with advanced customization</p>
+            </div>
+
+            <div class="row">
+                <!-- Main Content -->
+                <div class="col-lg-8">
+                    <!-- File Upload Section -->
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt fa-4x text-primary mb-3"></i>
+                        <h4>Drop your SIF file here or click to browse</h4>
+                        <p class="text-muted mb-3">Supported formats: .sif, .txt</p>
+                        <input type="file" id="fileInput" accept=".sif,.txt" style="display: none;">
+                        <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                            <i class="fas fa-folder-open me-2"></i>Select File
+                        </button>
+                    </div>
+
+                    <!-- Configuration Sections -->
+                    <div class="config-section mt-4" id="configSection" style="display: none;">
+                        
+                        <!-- Basic Settings -->
+                        <h5 class="fw-bold mb-3"><i class="fas fa-cog me-2"></i>Basic Settings</h5>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">Layout Algorithm</label>
+                                <select class="form-select" id="layoutSelect">
+                                    <option value="spring">Spring Layout</option>
+                                    <option value="circular">Circular (Hubs)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">Canvas Width</label>
+                                <input type="range" class="form-range" id="widthRange" min="800" max="4000" value="1400" step="100">
+                                <span class="range-value" id="widthValue">1400px</span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">Canvas Height</label>
+                                <input type="range" class="form-range" id="heightRange" min="600" max="3000" value="1000" step="50">
+                                <span class="range-value" id="heightValue">1000px</span>
+                            </div>
+                        </div>
+
+                        <!-- Layout Settings -->
+                        <div class="advanced-section">
+                            <h6 class="toggle-section" data-target="layoutSection">
+                                <i class="fas fa-chevron-right me-2" id="layoutSectionIcon"></i>
+                                <i class="fas fa-sitemap me-2"></i>Layout Options
+                            </h6>
+                            <div class="collapsible-content" id="layoutSection">
+                                <div class="row mt-3">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="staticLayoutSwitch">
+                                            <label class="form-check-label">Static Layout</label>
+                                            <small class="form-text text-muted">Disable node dragging and physics</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="avoidOverlapSwitch" checked>
+                                            <label class="form-check-label">Avoid Overlap</label>
+                                            <small class="form-text text-muted">Prevent nodes from overlapping</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Hub Count (Circular)</label>
+                                        <input type="range" class="form-range" id="hubCountRange" min="1" max="20" value="5" step="1">
+                                        <span class="range-value" id="hubCountValue">5</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Node Customization -->
+                        <div class="advanced-section">
+                            <h6 class="toggle-section" data-target="nodeSection">
+                                <i class="fas fa-chevron-right me-2" id="nodeSectionIcon"></i>
+                                <i class="fas fa-circle me-2"></i>Node Customization
+                            </h6>
+                            <div class="collapsible-content" id="nodeSection">
+                                <div class="row mt-3">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Node Shape</label>
+                                        <select class="form-select" id="nodeShapeSelect">
+                                            {% for shape_id, shape_name in node_shapes.items() %}
+                                            <option value="{{ shape_id }}">{{ shape_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Node Size</label>
+                                        <input type="range" class="form-range" id="nodeSizeRange" min="0.3" max="3.0" value="1.0" step="0.1">
+                                        <span class="range-value" id="nodeSizeValue">1.0x</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Edge Customization -->
+                        <div class="advanced-section">
+                            <h6 class="toggle-section" data-target="edgeSection">
+                                <i class="fas fa-chevron-right me-2" id="edgeSectionIcon"></i>
+                                <i class="fas fa-minus me-2"></i>Edge Customization
+                            </h6>
+                            <div class="collapsible-content" id="edgeSection">
+                                <div class="row mt-3">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Edge Type</label>
+                                        <select class="form-select" id="edgeTypeSelect">
+                                            {% for edge_id, edge_name in edge_types.items() %}
+                                            <option value="{{ edge_id }}">{{ edge_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Edge Width</label>
+                                        <input type="range" class="form-range" id="edgeWidthRange" min="1" max="8" value="1" step="1">
+                                        <span class="range-value" id="edgeWidthValue">1px</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Label Settings -->
+                        <div class="advanced-section">
+                            <h6 class="toggle-section" data-target="labelSection">
+                                <i class="fas fa-chevron-right me-2" id="labelSectionIcon"></i>
+                                <i class="fas fa-font me-2"></i>Label Settings
+                            </h6>
+                            <div class="collapsible-content" id="labelSection">
+                                <div class="row mt-3">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="showLabelsSwitch" checked>
+                                            <label class="form-check-label">Show Labels</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Label Size</label>
+                                        <input type="range" class="form-range" id="labelSizeRange" min="8" max="24" value="14" step="1">
+                                        <span class="range-value" id="labelSizeValue">14px</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Physics Engine -->
+                        <div class="advanced-section">
+                            <h6 class="toggle-section" data-target="physicsSection">
+                                <i class="fas fa-chevron-right me-2" id="physicsSectionIcon"></i>
+                                <i class="fas fa-atom me-2"></i>Physics Engine
+                            </h6>
+                            <div class="collapsible-content" id="physicsSection">
+                                <div class="row mt-3">
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="physicsSwitch" checked>
+                                            <label class="form-check-label">Enable Physics</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Gravity</label>
+                                        <input type="range" class="form-range" id="gravityRange" min="-15000" max="-1000" value="-8000" step="500">
+                                        <span class="range-value" id="gravityValue">-8000</span>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Spring Length</label>
+                                        <input type="range" class="form-range" id="springRange" min="50" max="200" value="95" step="5">
+                                        <span class="range-value" id="springValue">95</span>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Damping</label>
+                                        <input type="range" class="form-range" id="dampingRange" min="0.01" max="0.50" value="0.09" step="0.01">
+                                        <span class="range-value" id="dampingValue">0.09</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Generate Button -->
+                        <div class="text-center mt-4">
+                            <button class="btn btn-primary btn-lg" id="generateBtn" onclick="processNetwork()">
+                                <i class="fas fa-magic me-2"></i>Generate Network
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Section -->
+                    <div class="progress-container" id="progressContainer">
+                        <div class="text-center mb-3">
+                            <h5><i class="fas fa-spinner fa-spin me-2"></i>Processing your network...</h5>
+                        </div>
+                        <div class="progress" style="height: 15px; border-radius: 10px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 style="width: 0%; background: linear-gradient(45deg, #667eea, #764ba2);"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div class="results-container" id="resultsContainer">
+                        <div class="row mb-4" id="statsRow"></div>
+                        <div class="text-center">
+                            <button class="btn btn-primary btn-lg me-3" id="viewBtn">
+                                <i class="fas fa-eye me-2"></i>View Network
+                            </button>
+                            <button class="btn btn-success btn-lg" id="downloadBtn">
+                                <i class="fas fa-download me-2"></i>Download HTML
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Selection Sidebar -->
+                <div class="col-lg-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-palette me-2"></i>Choose Template</h5>
+                    <div id="templateContainer">
+                        {% for template_id, template in templates.items() %}
+                        <div class="template-card" data-template="{{ template_id }}">
+                            <div class="template-preview" style="background: {{ template.bgcolor }};">
+                                <div style="position: absolute; top: 5px; left: 10px;">
+                                    {% set palette = color_palettes.get(template_id, ['#667eea', '#764ba2']) %}
+                                    {% for color in palette[:3] %}
+                                    <div style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: {{ color }}; margin-right: 4px;"></div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <h6 class="fw-bold mb-1">{{ template.name }}</h6>
+                            <p class="text-muted small mb-0">{{ template.description }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Quick Presets -->
+                    <div class="mt-4">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-bolt me-2"></i>Quick Presets</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary btn-sm" onclick="applyPreset('publication')">
+                                <i class="fas fa-file-alt me-2"></i>Publication Ready
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="applyPreset('interactive')">
+                                <i class="fas fa-hand-pointer me-2"></i>Interactive Exploration
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="applyPreset('presentation')">
+                                <i class="fas fa-presentation me-2"></i>Presentation Mode
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedTemplate = 'light_clean';
+        let currentFileId = null;
+        let uploadedFile = null;
+
+        // Initialize range value displays
+        document.addEventListener('DOMContentLoaded', function() {
+            updateRangeValues();
+            setupRangeListeners();
+            setupCollapsibleSections();
+        });
+
+        function updateRangeValues() {
+            document.getElementById('widthValue').textContent = document.getElementById('widthRange').value + 'px';
+            document.getElementById('heightValue').textContent = document.getElementById('heightRange').value + 'px';
+            document.getElementById('nodeSizeValue').textContent = document.getElementById('nodeSizeRange').value + 'x';
+            document.getElementById('hubCountValue').textContent = document.getElementById('hubCountRange').value;
+            document.getElementById('edgeWidthValue').textContent = document.getElementById('edgeWidthRange').value + 'px';
+            document.getElementById('labelSizeValue').textContent = document.getElementById('labelSizeRange').value + 'px';
+            document.getElementById('gravityValue').textContent = document.getElementById('gravityRange').value;
+            document.getElementById('springValue').textContent = document.getElementById('springRange').value;
+            document.getElementById('dampingValue').textContent = document.getElementById('dampingRange').value;
+        }
+
+        function setupRangeListeners() {
+            const ranges = ['width', 'height', 'nodeSize', 'hubCount', 'edgeWidth', 'labelSize', 'gravity', 'spring', 'damping'];
+            ranges.forEach(range => {
+                const element = document.getElementById(range + 'Range');
+                if (element) {
+                    element.addEventListener('input', updateRangeValues);
+                }
+            });
+        }
+
+        function setupCollapsibleSections() {
+            document.querySelectorAll('.toggle-section').forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    const targetId = this.dataset.target;
+                    const target = document.getElementById(targetId);
+                    const icon = document.getElementById(targetId + 'Icon');
+                    
+                    if (target.classList.contains('show')) {
+                        target.classList.remove('show');
+                        icon.classList.remove('fa-chevron-down');
+                        icon.classList.add('fa-chevron-right');
+                    } else {
+                        target.classList.add('show');
+                        icon.classList.remove('fa-chevron-right');
+                        icon.classList.add('fa-chevron-down');
+                    }
+                });
+            });
+        }
+
+        // Template selection
+        document.querySelectorAll('.template-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedTemplate = this.dataset.template;
+            });
+        });
+
+        // Set default template
+        document.querySelector('[data-template="light_clean"]').classList.add('selected');
+
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const configSection = document.getElementById('configSection');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.name.toLowerCase().endsWith('.sif') && !file.name.toLowerCase().endsWith('.txt')) {
+                alert('Please select a SIF or TXT file');
+                return;
+            }
+            
+            uploadedFile = file;
+            configSection.style.display = 'block';
+            
+            // Scroll to configuration
+            configSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function processNetwork() {
+            if (!uploadedFile) {
+                alert('Please select a file first');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', uploadedFile);
+            formData.append('template', selectedTemplate);
+            formData.append('layout', document.getElementById('layoutSelect').value);
+            formData.append('hub_count', document.getElementById('hubCountRange').value);
+            formData.append('width', document.getElementById('widthRange').value);
+            formData.append('height', document.getElementById('heightRange').value);
+            formData.append('node_shape', document.getElementById('nodeShapeSelect').value);
+            formData.append('node_size', document.getElementById('nodeSizeRange').value);
+            formData.append('edge_width', document.getElementById('edgeWidthRange').value);
+            formData.append('edge_type', document.getElementById('edgeTypeSelect').value);
+            formData.append('show_labels', document.getElementById('showLabelsSwitch').checked);
+            formData.append('label_size', document.getElementById('labelSizeRange').value);
+            formData.append('physics_enabled', document.getElementById('physicsSwitch').checked);
+            // NEW: Add static layout and overlap avoidance parameters
+            formData.append('static_layout', document.getElementById('staticLayoutSwitch').checked);
+            formData.append('avoid_overlap', document.getElementById('avoidOverlapSwitch').checked);
+            formData.append('gravity_strength', document.getElementById('gravityRange').value);
+            formData.append('spring_length', document.getElementById('springRange').value);
+            formData.append('damping', document.getElementById('dampingRange').value);
+
+            const progressContainer = document.getElementById('progressContainer');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            progressContainer.style.display = 'block';
+            resultsContainer.style.display = 'none';
+
+            const progressBar = document.querySelector('.progress-bar');
+            progressBar.style.width = '20%';
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                progressBar.style.width = '100%';
+                
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                    
+                    if (data.success) {
+                        currentFileId = data.file_id;
+                        displayResults(data.stats);
+                        resultsContainer.style.display = 'block';
+                        resultsContainer.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                }, 1000);
+            })
+            .catch(error => {
+                progressContainer.style.display = 'none';
+                alert('Upload failed: ' + error.message);
+            });
+        }
+
+        function displayResults(stats) {
+            const statsRow = document.getElementById('statsRow');
+            statsRow.innerHTML = `
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.nodes}</h4>
+                        <small>Nodes</small>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.edges}</h4>
+                        <small>Edges</small>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.density}</h4>
+                        <small>Density</small>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.components}</h4>
+                        <small>Components</small>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.avg_degree}</h4>
+                        <small>Avg Degree</small>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card">
+                        <h4>${stats.clustering}</h4>
+                        <small>Clustering</small>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('viewBtn').onclick = () => {
+                window.open(`/view/${currentFileId}`, '_blank');
+            };
+
+            document.getElementById('downloadBtn').onclick = () => {
+                window.open(`/download/${currentFileId}`, '_blank');
+            };
+        }
+
+        function applyPreset(preset) {
+            switch(preset) {
+                case 'publication':
+                    document.querySelector('[data-template="scientific_light"]').click();
+                    document.getElementById('nodeShapeSelect').value = 'circle';
+                    document.getElementById('nodeSizeRange').value = '0.8';
+                    document.getElementById('edgeWidthRange').value = '1';
+                    document.getElementById('showLabelsSwitch').checked = true;
+                    document.getElementById('labelSizeRange').value = '12';
+                    document.getElementById('physicsSwitch').checked = false;
+                    // Publication preset uses static layout
+                    document.getElementById('staticLayoutSwitch').checked = true;
+                    document.getElementById('avoidOverlapSwitch').checked = true;
+                    break;
+                case 'interactive':
+                    document.querySelector('[data-template="dark_modern"]').click();
+                    document.getElementById('nodeShapeSelect').value = 'dot';
+                    document.getElementById('nodeSizeRange').value = '1.2';
+                    document.getElementById('edgeWidthRange').value = '2';
+                    document.getElementById('physicsSwitch').checked = true;
+                    // Interactive preset uses physics
+                    document.getElementById('staticLayoutSwitch').checked = false;
+                    document.getElementById('avoidOverlapSwitch').checked = true;
+                    break;
+                case 'presentation':
+                    document.querySelector('[data-template="vibrant_dark"]').click();
+                    document.getElementById('nodeShapeSelect').value = 'circle';
+                    document.getElementById('nodeSizeRange').value = '1.5';
+                    document.getElementById('edgeWidthRange').value = '3';
+                    document.getElementById('labelSizeRange').value = '16';
+                    // Presentation preset uses static layout for consistency
+                    document.getElementById('staticLayoutSwitch').checked = true;
+                    document.getElementById('avoidOverlapSwitch').checked = true;
+                    break;
+            }
+            updateRangeValues();
+        }
+    </script>
+</body>
+</html>

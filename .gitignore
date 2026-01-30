@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+
+# Environments
+.env
+.venv/
+venv/
+ENV/
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Logs
+*.log
+
+# Local uploads (runtime)
+uploads/
+
+# Optional: ignore outputs (uncomment if not tracking generated files)
+# static/outputs/
+
+# Pyppeteer cache
+pyppeteer_downloads/
